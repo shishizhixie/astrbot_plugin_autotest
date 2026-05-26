@@ -1,0 +1,10 @@
+{
+    "name": "astrbot_plugin_autotest",
+    "display_name": "AutoTest 自动测速",
+    "author": "Mon3tr",
+    "description": "一键测试所有 API 供应商的响应速度，自动切换到最快的线路，即时生效无需重启。支持 WebUI 黑名单管理。",
+    "version": "1.0.1",
+    "astrbot_version": ">=4.16",
+    "tags": ["测速", "API", "自动切换", "工具"],
+    "homepage": "https://github.com/shishizhixie/astrbot_plugin_autotest"
+}
