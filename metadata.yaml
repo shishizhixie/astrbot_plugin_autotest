@@ -1,0 +1,7 @@
+name: astrbot_plugin_autotest
+display_name: AutoTest 自动测速
+desc: 自动检测所有已配置的API供应商的响应速度，选择最快的自动设为默认，支持即时切换无需重启。
+short_desc: 测速并自动切换最快的API
+version: "1.0.1"
+author: Mon3tr
+astrbot_version: ">=4.16"
