@@ -1,7 +1,13 @@
 {
-  "blacklist_redirect": {
-    "description": "黑名单管理已移至插件专用页面。\n请在左侧菜单「插件」→ 找到本插件 → 点击「黑名单管理」页面进行配置。",
+  "blacklist_section": {
+    "description": "黑名单管理请在插件详情页的「Pages → 黑名单管理」中操作。",
     "type": "text",
+    "invisible": true
+  },
+  "blacklist": {
+    "description": "拉黑的 API ID 列表（由黑名单管理页面维护）",
+    "type": "list",
+    "default": [],
     "invisible": true
   }
 }

@@ -8,8 +8,10 @@ from quart import jsonify, request
 from astrbot.api.event import filter, AstrMessageEvent
 from astrbot.api.star import Context, Star
 from astrbot.api import logger
-from astrbot.api.provider import Provider, ProviderType
+from astrbot.api.provider import ProviderType
 
+
+TIMEOUT = 30
 
 PLUGIN_NAME = "astrbot_plugin_autotest"
 
@@ -70,6 +72,7 @@ class AutoTestPlugin(Star):
                 return jsonify({"status": "error", "message": "blacklist 必须是数组"})
             self.blacklist = [str(x).strip() for x in new_blacklist if str(x).strip()]
 
+            # 同步写入配置文件（兼容 AstrBot 配置系统格式）
             config_path = os.path.join(self.config_dir, f"{PLUGIN_NAME}_config.json")
             if os.path.exists(config_path):
                 with open(config_path, encoding="utf-8-sig") as f:
@@ -77,7 +80,7 @@ class AutoTestPlugin(Star):
             else:
                 cfg = {}
             cfg["blacklist"] = self.blacklist
-            with open(config_path, "w", encoding="utf-8") as f:
+            with open(config_path, "w", encoding="utf-8-sig") as f:
                 json.dump(cfg, f, indent=4, ensure_ascii=False)
 
             logger.info(f"AutoTest: 黑名单已更新 ({len(self.blacklist)} 条)")
@@ -93,20 +96,23 @@ class AutoTestPlugin(Star):
     async def autotest(self, event: AstrMessageEvent):
         yield event.plain_result("🔍 正在扫描加载中的 API 供应商...")
 
+        provider_insts = self.context.provider_manager.provider_insts
         inst_map = self.context.provider_manager.inst_map
-        if not inst_map:
+
+        if not provider_insts or not inst_map:
             yield event.plain_result("❌ 未检测到已加载的 API 供应商。")
             return
 
         chat_providers = []
         skipped = []
-        for pid, prov in inst_map.items():
-            if not isinstance(prov, Provider):
-                continue
-            if self._is_blacklisted(pid):
-                skipped.append(pid)
-                continue
-            chat_providers.append(pid)
+        for prov in provider_insts:
+            for pid in inst_map:
+                if inst_map[pid] is prov:
+                    if self._is_blacklisted(pid):
+                        skipped.append(pid)
+                    else:
+                        chat_providers.append(pid)
+                    break
 
         if skipped:
             yield event.plain_result(f"⏭️ 已跳过 {len(skipped)} 个黑名单供应商")
@@ -115,14 +121,14 @@ class AutoTestPlugin(Star):
             yield event.plain_result("❌ 没有可用的供应商。")
             return
 
-        yield event.plain_result(f"📡 将对 {len(chat_providers)} 个供应商并发测速（超时15秒）...")
+        yield event.plain_result(f"📡 将对 {len(chat_providers)} 个供应商并发测速（超时{TIMEOUT}秒）...")
 
         async def test_one(pid):
             try:
                 t0 = time.time()
                 resp = await asyncio.wait_for(
                     self.context.llm_generate(chat_provider_id=pid, prompt="一"),
-                    timeout=15
+                    timeout=TIMEOUT
                 )
                 t = time.time() - t0
                 return (pid, round(t, 3), True, "")
